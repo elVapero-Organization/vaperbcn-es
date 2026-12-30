@@ -1,136 +1,50 @@
-﻿// ==========================================
-// Mobile Menu Toggle
-// ==========================================
-const hamburger = document.getElementById('hamburger');
-const mobileMenu = document.getElementById('mobileMenu');
-const warn = document.querySelector(".warn");
+(() => {
+  const $ = (s) => document.querySelector(s), modal = $("#ageModal"), yes = $("#yesBtn"), no = $("#noBtn");
+  if (!modal.hidden) { document.body.style.overflow = "hidden"; yes.focus(); }
+  yes.addEventListener("click", () => {
+    try { localStorage.setItem("adulto", "si"); } catch (_) {}
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  });
+  no.addEventListener("click", () => { location.href = "https://www.google.es"; });
+  modal.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    (document.activeElement === yes ? no : yes).focus();
+  });
 
+  const burger = $("#burger"), nav = $("#nav");
+  const menu = (open) => { nav.classList.toggle("open", open); burger.classList.toggle("open", open); burger.setAttribute("aria-expanded", open); };
+  burger.addEventListener("click", () => menu(!nav.classList.contains("open")));
+  nav.addEventListener("click", () => menu(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false); });
 
-if (hamburger && mobileMenu) {
-    hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('active');
-        mobileMenu.classList.toggle('active');
-        warn.classList.toggle('active');
-        header.classList.toggle('active');
-    });
-
-    // Close mobile menu when clicking on a link
-    const mobileLinks = mobileMenu.querySelectorAll('a');
-    mobileLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('active');
-            mobileMenu.classList.remove('active');
-            warn.classList.remove('active');
-            header.classList.remove('active');
-
-        });
-    });
-
-    // Close mobile menu when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!hamburger.contains(e.target) && !mobileMenu.contains(e.target)) {
-            hamburger.classList.remove('active');
-            mobileMenu.classList.remove('active');
-            warn.classList.remove('active');
-            header.classList.remove('active');
-
-        }
-    });
-}
-
-const yearSpan = document.querySelector('#year');
-if (yearSpan) {
-    yearSpan.innerText = new Date().getFullYear();
-}
-
-// ==========================================
-// 3D Product Carousel
-// ==========================================
-const carouselStage = document.getElementById('carousel3DStage');
-const carouselContainer = document.getElementById('carousel3DContainer');
-const carouselIndicators = document.getElementById('carouselIndicators3D');
-const carouselPrevButton = document.querySelector('.carousel-arrow-left');
-const carouselNextButton = document.querySelector('.carousel-arrow-right');
-
-if (carouselStage && carouselContainer) {
-    const slides = Array.from(carouselStage.querySelectorAll('.product-card-3d'));
-    let activeIndex = 0;
-
-    const setSlideBackgrounds = () => {
-        slides.forEach((slide) => {
-            const image = slide.querySelector('.product-image-3d');
-            const bgImage = image?.dataset.bgImage;
-
-            if (image && bgImage) {
-                image.style.backgroundImage = `url("${bgImage}")`;
-            }
-        });
+  // Filtro de modelos por marca y nicotina
+  const filt = $("#filt");
+  if (filt) {
+    const cards = [...document.querySelectorAll("#cat .card")], out = $("#cuenta");
+    const apply = () => {
+      const f = new FormData(filt);
+      cards.forEach((c) => { c.hidden = ["m", "n"].some((k) => f.get(k) && c.dataset[k] !== f.get(k)); });
+      const n = cards.filter((c) => !c.hidden).length;
+      out.textContent = n === 0 ? "No hay ninguno así. Prueba a cambiar un filtro." : n === 1 ? "1 modelo" : `${n} modelos`;
     };
+    filt.hidden = false;
+    filt.addEventListener("change", apply);
+    apply();
+  }
 
-    const buildIndicators = () => {
-        if (!carouselIndicators) return;
-        carouselIndicators.innerHTML = '';
-
-        slides.forEach((_, index) => {
-            const indicator = document.createElement('button');
-            indicator.type = 'button';
-            indicator.className = 'carousel-indicator-3d';
-            indicator.setAttribute('aria-label', `Go to product ${index + 1}`);
-            indicator.addEventListener('click', () => {
-                activeIndex = index;
-                updateCarousel();
-            });
-            carouselIndicators.appendChild(indicator);
-        });
+  // ¿Dónde estás? La respuesta viene en la propia opción
+  const sel = $("#sitio");
+  if (sel) {
+    const res = $("#res"), t = { no: "No", si: "Sí", pregunta: "Pregunta" };
+    const show = () => {
+      const o = sel.selectedOptions[0];
+      res.className = "res " + o.value;
+      res.firstElementChild.textContent = t[o.value];
+      res.lastElementChild.textContent = o.dataset.x;
     };
-
-    const updateCarousel = () => {
-        const lastIndex = slides.length - 1;
-        const indicators = carouselIndicators
-            ? Array.from(carouselIndicators.querySelectorAll('.carousel-indicator-3d'))
-            : [];
-
-        slides.forEach((slide, index) => {
-            slide.classList.remove('active', 'prev', 'next', 'far-prev', 'far-next');
-
-            if (index === activeIndex) {
-                slide.classList.add('active');
-            } else if (index === activeIndex - 1) {
-                slide.classList.add('prev');
-            } else if (index === activeIndex + 1) {
-                slide.classList.add('next');
-            } else if (index === activeIndex - 2) {
-                slide.classList.add('far-prev');
-            } else if (index === activeIndex + 2) {
-                slide.classList.add('far-next');
-            }
-        });
-
-        indicators.forEach((indicator, index) => {
-            indicator.classList.toggle('active', index === activeIndex);
-        });
-
-        if (carouselPrevButton) {
-            carouselPrevButton.disabled = activeIndex === 0;
-        }
-
-        if (carouselNextButton) {
-            carouselNextButton.disabled = activeIndex === lastIndex;
-        }
-    };
-
-    const moveCarousel = (direction) => {
-        const nextIndex = activeIndex + direction;
-        if (nextIndex < 0 || nextIndex >= slides.length) return;
-        activeIndex = nextIndex;
-        updateCarousel();
-    };
-
-    setSlideBackgrounds();
-    buildIndicators();
-    updateCarousel();
-
-    carouselPrevButton?.addEventListener('click', () => moveCarousel(-1));
-    carouselNextButton?.addEventListener('click', () => moveCarousel(1));
-}
-
+    sel.addEventListener("change", show);
+    show();
+  }
+})();
